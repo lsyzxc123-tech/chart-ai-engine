@@ -5,7 +5,7 @@ name: chart-ai
 
 on:
   schedule:
-    - cron: "7 22 * * 1-5"   # 평일 22:00 UTC (미 동부 장 마감 뒤)
+    - cron: "7 22 * * 1-5"   # 평일 22:07 UTC (미 동부 장 마감 뒤)
   workflow_dispatch:
 
 permissions:

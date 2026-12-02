@@ -1,0 +1,307 @@
+{
+ "conditions": {
+  "STOP_ATR": 1.0,
+  "TARGET_R": 1.0,
+  "MAX_HOLD": 1,
+  "MIN_PRICE": 1.0,
+  "MIN_DOLLAR_VOL": 1.0,
+  "CONDITIONS": {
+   "pullback": {
+    "이름": "sample",
+    "규칙": "sample",
+    "우선순위": "sample"
+   },
+   "rs_rebound": {
+    "이름": "sample",
+    "규칙": "sample",
+    "우선순위": "sample"
+   },
+   "squeeze_breakout": {
+    "이름": "sample",
+    "규칙": "sample",
+    "우선순위": "sample"
+   }
+  },
+  "VIX_MAX": 1,
+  "REGIMES": {
+   "none": "sample",
+   "spy200": "sample",
+   "spy200_vix": "sample"
+  },
+  "MARKET_MA": 1,
+  "MARKET_LOOKBACK": 1,
+  "MARKET_BAND": 1.0,
+  "PLAN_TEXT": "sample",
+  "PULLBACK_RSI2_MAX": 1,
+  "RS_RANK_MAX": 1.0,
+  "BBW_PCT_MAX": 1.0,
+  "RVOL_MIN": 1.0
+ },
+ "chart_ai": {
+  "MIN_RR": 1.0,
+  "TRIGGER_WINDOW": 1,
+  "MAX_HOLD": 1,
+  "MIN_REVIEW_SAMPLES": 1,
+  "ROLLBACK_MIN_SAMPLES": 1,
+  "ROLLBACK_MARGIN": 1.0,
+  "MAX_RULES": 1,
+  "POSITION_WEIGHT": 1.0,
+  "GOAL_RET_GAP": 1.0,
+  "GOAL_MDD_RATIO": 1.0,
+  "TOOL": {
+   "name": "sample",
+   "description": "sample",
+   "input_schema": {
+    "type": "sample",
+    "properties": {
+     "judgment": {
+      "type": "sample",
+      "enum": [
+       "sample",
+       "sample",
+       "sample"
+      ]
+     },
+     "setup": {
+      "type": "sample",
+      "enum": [
+       "sample",
+       "sample",
+       "sample",
+       "sample",
+       "sample",
+       "sample"
+      ]
+     },
+     "confidence": {
+      "type": "sample",
+      "minimum": 1,
+      "maximum": 1
+     },
+     "entry": {
+      "type": [
+       "sample",
+       "sample"
+      ]
+     },
+     "entry_trigger": {
+      "type": "sample"
+     },
+     "stop": {
+      "type": [
+       "sample",
+       "sample"
+      ]
+     },
+     "target1": {
+      "type": [
+       "sample",
+       "sample"
+      ]
+     },
+     "target2": {
+      "type": [
+       "sample",
+       "sample"
+      ]
+     },
+     "hold_days": {
+      "type": [
+       "sample",
+       "sample"
+      ]
+     },
+     "trend": {
+      "type": "sample"
+     },
+     "levels": {
+      "type": "sample"
+     },
+     "momentum": {
+      "type": "sample"
+     },
+     "volume": {
+      "type": "sample"
+     },
+     "thesis": {
+      "type": "sample"
+     },
+     "counter_case": {
+      "type": "sample"
+     },
+     "invalidation": {
+      "type": "sample"
+     },
+     "weakest_point": {
+      "type": "sample"
+     },
+     "earnings_note": {
+      "type": "sample"
+     }
+    },
+    "required": [
+     "sample",
+     "sample",
+     "sample",
+     "sample",
+     "sample",
+     "sample",
+     "sample",
+     "sample",
+     "sample",
+     "sample"
+    ]
+   }
+  },
+  "REVIEW_TOOL": {
+   "name": "sample",
+   "description": "sample",
+   "input_schema": {
+    "type": "sample",
+    "properties": {
+     "decision": {
+      "type": "sample",
+      "enum": [
+       "sample",
+       "sample"
+      ]
+     },
+     "rules": {
+      "type": "sample",
+      "items": {
+       "type": "sample",
+       "properties": {
+        "rule": {
+         "type": "sample"
+        },
+        "evidence": {
+         "type": "sample"
+        }
+       },
+       "required": [
+        "sample",
+        "sample"
+       ]
+      }
+     },
+     "memo": {
+      "type": "sample",
+      "description": "sample"
+     }
+    },
+    "required": [
+     "sample",
+     "sample",
+     "sample"
+    ]
+   }
+  },
+  "RISK_ATR_MIN": 1.0,
+  "RISK_ATR_MAX": 1,
+  "ENTRY_ATR_MAX": 1,
+  "CAND_PLAN_NOTE": "sample",
+  "LESSONS_TMPL": "sample"
+ },
+ "scan": {
+  "FILTER_TOOL": {
+   "name": "sample",
+   "description": "sample",
+   "input_schema": {
+    "type": "sample",
+    "properties": {
+     "decision": {
+      "type": "sample",
+      "enum": [
+       "sample",
+       "sample"
+      ]
+     },
+     "p_up": {
+      "type": "sample",
+      "minimum": 1,
+      "maximum": 1
+     },
+     "reason": {
+      "type": "sample"
+     }
+    },
+    "required": [
+     "sample",
+     "sample",
+     "sample"
+    ]
+   }
+  }
+ },
+ "backtest": {
+  "ADOPT_MARGIN": 1.0
+ },
+ "rule_backtest": {
+  "WEIGHT": 1.0,
+  "MAX_POS": 1
+ },
+ "filter_backtest": {
+  "MIN_LIFT": 1.0,
+  "SETTLE_DAYS": 1,
+  "FINAL_DAYS": 1
+ },
+ "drawdown_research": {
+  "GOAL_MDD_RATIO": 1.0,
+  "GOAL_RET_GAP": 1.0,
+  "TRAIN": [
+   "2016-01-01",
+   "2023-01-01"
+  ],
+  "VALID": [
+   "2023-01-01",
+   null
+  ],
+  "BASE": {
+   "weight": 1.0,
+   "brake": null,
+   "sma50": false,
+   "stop": 1.0,
+   "hold": 1,
+   "max_new": null,
+   "volw": false
+  },
+  "SINGLES": {
+   "A 비중 7%": {
+    "weight": 1.0,
+    "code": "sample"
+   },
+   "A 비중 5%": {
+    "weight": 1.0,
+    "code": "sample"
+   },
+   "B 브레이크 5%": {
+    "brake": 1.0,
+    "code": "sample"
+   },
+   "B 브레이크 8%": {
+    "brake": 1.0,
+    "code": "sample"
+   },
+   "C SPY>SMA50 추가": {
+    "sma50": true,
+    "code": "sample"
+   },
+   "D 손절 1.0 ATR": {
+    "stop": 1.0,
+    "code": "sample"
+   },
+   "D 최대 보유 5일": {
+    "hold": 1,
+    "code": "sample"
+   },
+   "E 하루 신규 3종목": {
+    "max_new": 1,
+    "code": "sample"
+   },
+   "F 변동성 맞춤 비중": {
+    "volw": true,
+    "code": "sample"
+   }
+  }
+ }
+}

@@ -21,6 +21,11 @@ notify() {
   echo "알림 보냄: $1"
 }
 
+if [ "${TEST_ONLY:-false}" = "true" ]; then
+  notify "✅ $name: 점검 알림 시험 메시지야. 이게 보이면 텔레그램 설정 끝."
+  exit $?
+fi
+
 states=$(gh api "repos/$repo/actions/workflows/$wf/runs?per_page=20&created=%3E%3D$since" \
   --jq '.workflow_runs[] | select(.event=="schedule" or .event=="workflow_dispatch") | .status + ":" + (.conclusion // "")')
 echo "오늘($since 이후) $wf 실행: ${states:-없음}" | tr '\n' ' '; echo

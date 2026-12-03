@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "50 23 gen.py watchdog.sh gen.py watchdog.sh 1-5"   # 평일 23:50 UTC
   workflow_dispatch:
+    inputs:
+      test:
+        description: "텔레그램 시험 메시지만 보내기 (실행 점검·재실행 안 함)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,4 +32,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+          TEST_ONLY: ${{ inputs.test }}
         run: bash tools/watchdog.sh chart-ai.yml "22:00"

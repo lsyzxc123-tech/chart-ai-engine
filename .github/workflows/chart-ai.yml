@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: "7 22 * * 1-5"   # 평일 22:07 UTC (미 동부 장 마감 뒤)
   workflow_dispatch:
+    inputs:
+      via:
+        description: "외부 예약 서비스가 부를 때만 external. 손으로 돌릴 땐 비운다"
+        required: false
 
 permissions:
   contents: read
@@ -23,8 +27,34 @@ env:
   CORE_DIR: core
 
 jobs:
+  gate:
+    # 외부 예약·GitHub 예약이 겹쳐도 같은 날 한 번만 돌게 하고, AUTORUN 이 꺼지면 외부 호출도 멈춘다.
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      go: ${{ steps.g.outputs.go }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          VIA: ${{ inputs.via }}
+          AUTORUN: ${{ vars.AUTORUN }}
+          RUN_ID: ${{ github.run_id }}
+        run: bash tools/external_gate.sh chart-ai.yml
+
   run:
-    if: github.event_name != 'schedule' || vars.AUTORUN == 'true'   # 예약 실행은 변수 AUTORUN=true 일 때만
+    needs: gate
+    if: needs.gate.outputs.go == 'true' && (github.event_name != 'schedule' || vars.AUTORUN == 'true')   # 예약 실행은 변수 AUTORUN=true 일 때만
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

@@ -34,5 +34,5 @@ python -m pytest -q tests        # 예시 값만 사용, 비밀 없음
 
 ## 필요한 Secrets / Variables
 
-- Secrets: `CORE_REPO_TOKEN`, `ANTHROPIC_API_KEY`
+- Secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_OWNER_CHAT_ID` (점검 알림용, `watchdog.yml`), `CORE_REPO_TOKEN`, `ANTHROPIC_API_KEY`
 - Variables: `AUTORUN`

@@ -4,9 +4,12 @@ name: watchdog
 
 on:
   schedule:
-    - cron: "50 23 gen.py watchdog.sh gen.py watchdog.sh 1-5"   # 평일 23:50 UTC
+    - cron: "50 23 * * 1-5"   # 평일 23:50 UTC
   workflow_dispatch:
     inputs:
+      via:
+        description: "외부 예약 서비스가 부를 때만 external. 손으로 돌릴 땐 비운다"
+        required: false
       test:
         description: "텔레그램 시험 메시지만 보내기 (실행 점검·재실행 안 함)"
         type: boolean
@@ -17,7 +20,7 @@ permissions:
 
 jobs:
   check:
-    if: github.event_name != 'schedule' || vars.AUTORUN == 'true'
+    if: (github.event_name != 'schedule' && inputs.via != 'external') || vars.AUTORUN == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

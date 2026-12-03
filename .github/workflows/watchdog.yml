@@ -10,6 +10,10 @@ on:
       via:
         description: "외부 예약 서비스가 부를 때만 external. 손으로 돌릴 땐 비운다"
         required: false
+      test:
+        description: "텔레그램 시험 메시지만 보내기 (실행 점검·재실행 안 함)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,4 +35,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+          TEST_ONLY: ${{ inputs.test }}
         run: bash tools/watchdog.sh chart-ai.yml "22:00"

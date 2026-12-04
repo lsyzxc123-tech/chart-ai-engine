@@ -10,6 +10,10 @@ since="$(date -u +%Y-%m-%d)T$2:00Z"
 repo="${GITHUB_REPOSITORY:?}"
 name="${repo#*/}"
 
+# 매매 부서 알림은 별도 방으로: TG_TRADING_TOKEN·TG_TRADING_CHAT 이 있으면 그쪽, 없으면 기존 방으로 보낸다.
+TG_TOKEN="${TG_TRADING_TOKEN:-${TG_TOKEN:-}}"
+TG_CHAT="${TG_TRADING_CHAT:-${TG_CHAT:-}}"
+
 notify() {
   if [ -z "${TG_TOKEN:-}" ] || [ -z "${TG_CHAT:-}" ]; then
     echo "텔레그램 비밀값이 없어 알림을 못 보냄: $1"

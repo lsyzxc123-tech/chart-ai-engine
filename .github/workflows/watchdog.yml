@@ -36,5 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
+          TG_TRADING_TOKEN: ${{ secrets.TELEGRAM_TRADING_BOT_TOKEN }}
+          TG_TRADING_CHAT: ${{ secrets.TELEGRAM_TRADING_CHAT_ID }}
           TEST_ONLY: ${{ inputs.test }}
         run: bash tools/watchdog.sh chart-ai.yml "22:00"

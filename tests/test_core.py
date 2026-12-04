@@ -57,7 +57,7 @@ def test_workflows_follow_the_rules():
         if f == "ci.yml":
             assert "secrets." not in s, f
         elif f == "watchdog.yml":   # 점검만: 비공개 저장소를 안 읽고, 텔레그램 비밀값만 쓴다
-            assert set(re.findall(r"secrets\.(\w+)", s)) <= {"TELEGRAM_BOT_TOKEN", "TELEGRAM_OWNER_CHAT_ID"}, f
+            assert set(re.findall(r"secrets\.(\w+)", s)) <= {"TELEGRAM_BOT_TOKEN", "TELEGRAM_OWNER_CHAT_ID", "TELEGRAM_TRADING_BOT_TOKEN", "TELEGRAM_TRADING_CHAT_ID"}, f
             assert "CORE_REPO_TOKEN" not in s and "persist-credentials: false" in s, f
         else:
             assert "shell: bash .engine/tools/quiet.sh {0}" in s, f

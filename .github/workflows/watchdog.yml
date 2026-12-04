@@ -21,6 +21,7 @@ permissions:
 jobs:
   check:
     if: (github.event_name != 'schedule' && inputs.via != 'external') || vars.AUTORUN == 'true'
+    environment: main-only   # 시크릿은 main 에서 도는 작업에만 (Settings → Environments)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

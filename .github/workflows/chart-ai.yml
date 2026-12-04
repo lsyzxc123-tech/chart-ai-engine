@@ -55,6 +55,7 @@ jobs:
   run:
     needs: gate
     if: needs.gate.outputs.go == 'true' && (github.event_name != 'schedule' || vars.AUTORUN == 'true')   # 예약 실행은 변수 AUTORUN=true 일 때만
+    environment: main-only   # 시크릿은 main 에서 도는 작업에만 (Settings → Environments)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

@@ -26,7 +26,7 @@
 ## 로컬 테스트
 
 ```bash
-pip install -r requirements.txt pytest
+pip install -r requirements-dev.txt
 python -m pytest -q tests        # 예시 값만 사용, 비밀 없음
 ```
 

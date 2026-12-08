@@ -6,7 +6,17 @@
 # 공개 화면에는 실행 상태만 찍는다. 결과·수치는 다루지 않는다.
 set -euo pipefail
 wf="$1"
-since="$(date -u +%Y-%m-%d)T$2:00Z"
+# GitHub 예약이 몇 시간 늦게 떠서 UTC 날짜가 넘어가도, '가장 최근 예약 시각' 기준으로 본다
+# (날짜만 오늘로 잡으면 늦게 뜬 점검이 어제 정상 실행을 못 보고 헛재실행함 — 2026-12-08 사고).
+now="${WATCHDOG_NOW:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+since="${now%%T*}T$2:00Z"
+if [[ "$now" < "$since" ]]; then
+  since="$(date -u -d "${since%%T*} -1 day" +%Y-%m-%d)T$2:00Z"
+fi
+dow="$(date -u -d "${since%%T*}" +%u)"
+if [ "$dow" -ge 6 ]; then   # 예약은 평일만. 마지막 예약 시각이 주말이면 점검할 게 없다
+  echo "마지막 예약 시각 $since 이 주말이라 점검 없음"; exit 0
+fi
 repo="${GITHUB_REPOSITORY:?}"
 name="${repo#*/}"
 

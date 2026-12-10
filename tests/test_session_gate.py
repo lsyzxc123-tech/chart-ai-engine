@@ -460,3 +460,11 @@ def test_cli_opened():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "market_session.py"), "opened", "2026-12-09", "--now",
                         "2026-12-10T14:31:00Z"], capture_output=True, text=True)
     assert r.stdout.strip() == "true"
+
+
+def test_watchdog_rerun_goes_through_autorun_check(tmp_path):
+    # watchdog 이 다시 거는 실행은 via=external 로 걸려 게이트가 AUTORUN 을 확인한다 (수동 실행으로 우회 X)
+    rc, out, posts = _watchdog(tmp_path, "2026-12-09T23:50:00Z", [run(1, "2026-12-09T22:07:00Z")],
+                               {1: [GATE, job(None, conclusion="skipped")]})
+    assert posts == 1 and "inputs[via]=external" in (tmp_path / "posts").read_text()
+    assert go("workflow_dispatch", "external", [], autorun="false") == (False, "")

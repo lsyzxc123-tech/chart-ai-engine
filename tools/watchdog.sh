@@ -45,7 +45,8 @@ case "$state" in
   FAILED) notify "❌ $name: 회차 $session 실행이 실패했어. 기록은 비공개 저장소 logs/ 에 있어." ;;
   NOT_RUN|SKIPPED|NOT_READY)
     if [ "$win" = "open" ]; then
-      gh api -X POST "repos/$repo/actions/workflows/$wf/dispatches" -f ref=main
+      # via=external: 다시 건 실행도 예약 호출로 취급돼 게이트가 AUTORUN 을 확인한다 (수동 실행으로 AUTORUN=false 우회 방지)
+      gh api -X POST "repos/$repo/actions/workflows/$wf/dispatches" -f ref=main -f 'inputs[via]=external'
       notify "⚠️ $name: 회차 $session 이 아직 처리 안 돼서($state) 한 번 다시 걸었어. 반복되면 확인 필요."
     else
       notify "⚠️ $name: 회차 $session 을 놓쳤어($state). 지난 회차라 다시 돌리지 않아."

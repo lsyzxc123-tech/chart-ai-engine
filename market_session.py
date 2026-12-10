@@ -139,6 +139,11 @@ def too_late(target, now):
     return now >= open_at(next_trading_day(s)) - START_BEFORE_OPEN
 
 
+def opened(target, now):
+    """회차 target 다음 거래일 장이 이미 열렸나. 열렸으면 그 실행이 모은 자료·판단은 결과로 저장하지 않는다."""
+    return now >= open_at(next_trading_day(date.fromisoformat(target)))
+
+
 def should_process(data_date, today_et, manual, target):
     """분석 단계 진행 여부. target(회차) 이 있으면 자료 날짜가 그 회차와 같을 때만 진행한다.
     target 이 없으면 예전 판정(오늘 자료이거나 손으로 돌린 실행) 그대로."""
@@ -167,5 +172,7 @@ if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "window":
         w = window(_parse_now(sys.argv))
         print(w[0].isoformat() if w else "")
+    elif len(sys.argv) >= 3 and sys.argv[1] == "opened":
+        print("true" if opened(sys.argv[2], _parse_now(sys.argv)) else "false")
     else:
-        sys.exit("사용: python market_session.py window [--now ISO시각]")
+        sys.exit("사용: python market_session.py window|opened <회차> [--now ISO시각]")

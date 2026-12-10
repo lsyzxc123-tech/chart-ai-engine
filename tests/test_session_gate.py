@@ -437,3 +437,26 @@ def test_watchdog_unknown_when_history_lookup_fails(tmp_path):
     r = subprocess.run(["bash", os.path.join(ROOT, "tools", "watchdog.sh"), WF, JOB], env=env,
                        capture_output=True, text=True)
     assert "state=UNKNOWN" in r.stdout and "dispatches" not in r.stdout
+
+
+def test_results_not_saved_once_next_session_opened():
+    # 분석 시작 제한(30분 전)을 지나 실행이 길어져 장이 열리면: 그 실행의 결과는 저장 안 하고 완료로도 안 셈
+    assert not M.opened(S, t("2026-12-10T14:29:59Z"))
+    assert M.opened(S, t("2026-12-10T14:30:00Z"))
+    assert M.opened("2026-07-02", t("2026-07-06T13:30:00Z")) and not M.opened("2026-07-02", t("2026-07-06T13:29:00Z"))
+    s = open(os.path.join(ROOT, ".github", "workflows", WF), encoding="utf-8").read()
+    late, save = s.index("- name: 회차 시각 확인"), s.index("- name: 결과·실행 기록 저장")
+    assert late < save
+    blk = s[late:save]
+    assert "if: always() && needs.gate.outputs.session != ''" in blk
+    assert 'market_session.py opened "$SESSION"' in blk
+    # 시각 확인이 'false' 를 내지 않으면(늦음·실패·빈 값) 결과 없이 기록만 저장 = 닫힘 쪽
+    assert "ONLY_LOGS: ${{ job.status != 'success' || steps.late.outputs.late != 'false' }}" in s
+    done = s[s.index(f"- name: {G.DONE_STEP}"):s.index(f"- name: {G.NOT_READY_STEP}")]
+    assert "steps.late.outputs.late == 'false'" in done
+
+
+def test_cli_opened():
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "market_session.py"), "opened", "2026-12-09", "--now",
+                        "2026-12-10T14:31:00Z"], capture_output=True, text=True)
+    assert r.stdout.strip() == "true"

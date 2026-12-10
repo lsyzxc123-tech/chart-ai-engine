@@ -16,6 +16,7 @@ import pandas as pd
 
 import chart_ai as C
 import conditions as K
+import market_session   # 미국 거래일 회차 (실행 제어만, 전략과 무관)
 
 MAX_AI_PER_COND = int(os.getenv("SCAN_MAX_AI", "10"))   # 조건별 AI 검토 상한 (비용 상한)
 LOG = os.path.join(C.RESULTS, "candidates.csv")
@@ -88,7 +89,11 @@ def main():
     data_date = spy_h.index[-1].date()
     today_et = datetime.now(C.ET).date()
     manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch" or os.getenv("FORCE") == "1"
-    if data_date != today_et and not manual:
+    target = os.getenv("TARGET_SESSION", "")   # 게이트가 정한 회차(미국 거래일). 없으면 예전 판정
+    if target and market_session.too_late(target, datetime.now(C.ET)):
+        print("회차 분석 시작이 다음 장 시작에 너무 가까움 — 스캔 건너뜀")
+        return
+    if not market_session.should_process(data_date, today_et, manual, target):
         print(f"휴장일 또는 데이터 미반영 — 스캔 건너뜀")
         return
 

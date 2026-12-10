@@ -1,22 +1,14 @@
 #!/usr/bin/env bash
-# 오늘 정기 실행 점검. 사용: watchdog.sh <워크플로 파일> <오늘 UTC 기준 예약 시각 HH:MM>
-# - 오늘 실행이 하나도 없으면(예약이 안 뜸) 수동 실행을 걸고 텔레그램으로 알린다.
-# - 오늘 실행이 전부 실패했으면 텔레그램으로 알린다(다시 돌리지는 않는다).
-# - 성공했거나 도는 중이면 아무것도 안 한다.
-# 공개 화면에는 실행 상태만 찍는다. 결과·수치는 다루지 않는다.
+# 정식 회차 점검. 사용: watchdog.sh <워크플로 파일> <본 작업 이름>
+# 판정은 tools/gate.py status (미국 거래일 회차 기준). 게이트만 통과하고 본 작업이 건너뛰어진 실행(SKIPPED)은 완료로 세지 않는다.
+# - SUCCESS·RUNNING: 아무것도 안 함
+# - 창 안인데 NOT_RUN·SKIPPED·NOT_READY: 한 번만 다시 걸고(게이트가 중복을 막음) 텔레그램으로 알림
+# - FAILED·PARTIAL·BLOCKED: 알림만 (다시 돌리지 않음)
+# - 창이 지났는데 처리 안 됨: 놓친 회차로 알림만 (지난 판단을 소급해 만들지 않음)
+# - UNKNOWN(이력 조회 불완전): 알림만
+# 공개 화면에는 상태 낱말·회차 날짜·건수만 찍는다. 결과·수치는 다루지 않는다.
 set -euo pipefail
-wf="$1"
-# GitHub 예약이 몇 시간 늦게 떠서 UTC 날짜가 넘어가도, '가장 최근 예약 시각' 기준으로 본다
-# (날짜만 오늘로 잡으면 늦게 뜬 점검이 어제 정상 실행을 못 보고 헛재실행함 — 2026-12-08 사고).
-now="${WATCHDOG_NOW:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
-since="${now%%T*}T$2:00Z"
-if [[ "$now" < "$since" ]]; then
-  since="$(date -u -d "${since%%T*} -1 day" +%Y-%m-%d)T$2:00Z"
-fi
-dow="$(date -u -d "${since%%T*}" +%u)"
-if [ "$dow" -ge 6 ]; then   # 예약은 평일만. 마지막 예약 시각이 주말이면 점검할 게 없다
-  echo "마지막 예약 시각 $since 이 주말이라 점검 없음"; exit 0
-fi
+wf="$1"; job="$2"
 repo="${GITHUB_REPOSITORY:?}"
 name="${repo#*/}"
 
@@ -40,15 +32,24 @@ if [ "${TEST_ONLY:-false}" = "true" ]; then
   exit $?
 fi
 
-states=$(gh api "repos/$repo/actions/workflows/$wf/runs?per_page=20&created=%3E%3D$since" \
-  --jq '.workflow_runs[] | select(.event=="schedule" or .event=="workflow_dispatch") | .status + ":" + (.conclusion // "")')
-echo "오늘($since 이후) $wf 실행: ${states:-없음}" | tr '\n' ' '; echo
+line="$(GATE_NOW="${WATCHDOG_NOW:-}" python3 "$(dirname "$0")/gate.py" status "$wf" "$job")"
+echo "$line"
+state="$(sed -n 's/.*state=\([A-Z_]*\).*/\1/p' <<<"$line")"
+session="$(sed -n 's/.*session=\([0-9-]*\).*/\1/p' <<<"$line")"
+win="$(sed -n 's/.*window=\([a-z]*\).*/\1/p' <<<"$line")"
 
-if [ -z "$states" ]; then
-  gh api -X POST "repos/$repo/actions/workflows/$wf/dispatches" -f ref=main
-  notify "⚠️ $name: 오늘 예약 실행이 안 떠서 자동으로 다시 돌렸어. 반복되면 확인 필요."
-elif grep -qE '^completed:success$|^(queued|in_progress|waiting|pending|requested):' <<<"$states"; then
-  echo "정상"
-else
-  notify "❌ $name: 오늘 실행이 실패했어. 기록은 비공개 저장소 logs/ 에 있어."
-fi
+case "$state" in
+  SUCCESS|RUNNING) echo "정상" ;;
+  PARTIAL) notify "⚠️ $name: 회차 $session 처리는 됐지만 일부 단계가 실패했어. 기록은 비공개 저장소 logs/ 에 있어." ;;
+  BLOCKED) notify "⛔ $name: 회차 $session 재시도 한도에 걸려 멈췄어. 기록은 비공개 저장소 logs/ 에 있어." ;;
+  FAILED) notify "❌ $name: 회차 $session 실행이 실패했어. 기록은 비공개 저장소 logs/ 에 있어." ;;
+  NOT_RUN|SKIPPED|NOT_READY)
+    if [ "$win" = "open" ]; then
+      gh api -X POST "repos/$repo/actions/workflows/$wf/dispatches" -f ref=main
+      notify "⚠️ $name: 회차 $session 이 아직 처리 안 돼서($state) 한 번 다시 걸었어. 반복되면 확인 필요."
+    else
+      notify "⚠️ $name: 회차 $session 을 놓쳤어($state). 지난 회차라 다시 돌리지 않아."
+    fi ;;
+  UNKNOWN) notify "❓ $name: 회차 $session 이력 조회가 불완전해서 판정 못 했어. 다시 걸지 않아." ;;
+  *) notify "❓ $name: 점검 결과를 읽지 못했어."; exit 1 ;;
+esac

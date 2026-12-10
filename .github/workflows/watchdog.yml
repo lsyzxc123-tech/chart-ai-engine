@@ -1,4 +1,4 @@
-# 정기 실행 점검: 오늘 chart-ai.yml 실행이 없으면 다시 돌리고, 실패했으면 텔레그램으로 알린다.
+# 정식 회차 점검: 이번 미국 거래일 회차를 chart-ai.yml 이 실제로 처리했는지 보고, 안 됐으면 한 번 다시 걸거나 텔레그램으로 알린다 (tools/watchdog.sh).
 # 비공개 저장소는 읽지 않는다. 화면에는 실행 상태만 찍힌다.
 name: watchdog
 
@@ -39,4 +39,4 @@ jobs:
           TG_TRADING_TOKEN: ${{ secrets.TELEGRAM_TRADING_BOT_TOKEN }}
           TG_TRADING_CHAT: ${{ secrets.TELEGRAM_TRADING_CHAT_ID }}
           TEST_ONLY: ${{ inputs.test }}
-        run: bash tools/watchdog.sh chart-ai.yml "22:00"
+        run: bash tools/watchdog.sh chart-ai.yml run

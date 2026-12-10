@@ -28,7 +28,8 @@ env:
 
 jobs:
   gate:
-    # 외부 예약·GitHub 예약이 겹쳐도 같은 날 한 번만 돌게 하고, AUTORUN 이 꺼지면 외부 호출도 멈춘다.
+    # 미국 거래일 회차마다 한 번만 처리하게 하고(늦게 뜬 예약·외부 호출·수동 실행이 겹쳐도), AUTORUN 이 꺼지면 외부 호출도 멈춘다.
+    # 판정 규칙은 tools/gate.py 머리말.
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -39,6 +40,7 @@ jobs:
         shell: bash
     outputs:
       go: ${{ steps.g.outputs.go }}
+      session: ${{ steps.g.outputs.session }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
@@ -50,9 +52,10 @@ jobs:
           VIA: ${{ inputs.via }}
           AUTORUN: ${{ vars.AUTORUN }}
           RUN_ID: ${{ github.run_id }}
-        run: bash tools/external_gate.sh chart-ai.yml
+        run: bash tools/external_gate.sh chart-ai.yml run
 
   run:
+    name: run ${{ needs.gate.outputs.session }}   # 회차 표시: gate.py 가 이 이름으로 완료 여부를 본다
     needs: gate
     if: needs.gate.outputs.go == 'true' && (github.event_name != 'schedule' || vars.AUTORUN == 'true')   # 예약 실행은 변수 AUTORUN=true 일 때만
     environment: main-only   # 시크릿은 main 에서 도는 작업에만 (Settings → Environments)
@@ -81,15 +84,24 @@ jobs:
         run: python .engine/scan.py
         continue-on-error: true
         env:
+          TARGET_SESSION: ${{ needs.gate.outputs.session }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SCAN_MAX_AI: "0"
       - name: 관심 종목 분석
+        id: ai
         run: python .engine/chart_ai.py
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TARGET_SESSION: ${{ needs.gate.outputs.session }}
       - name: 결과·실행 기록 저장 (비공개 저장소)
         if: always()
         shell: bash
         env:
           ONLY_LOGS: ${{ job.status != 'success' }}
         run: bash .engine/tools/save.sh "chart-ai" results
+      - name: 회차 완료   # 저장까지 성공해야 실행됨 = 회차를 실제로 처리하고 결과를 남김 (gate.py·watchdog 이 봄)
+        if: needs.gate.outputs.session != '' && steps.ai.outputs.state != 'not_ready'
+        run: "true"
+      - name: 회차 자료 미준비   # 그날 시세가 아직 없어 분석 안 함 — 완료 아님, 다음 호출에 다시 시도
+        if: steps.ai.outputs.state == 'not_ready'
+        run: "true"

@@ -23,6 +23,7 @@ import pandas as pd
 import yfinance as yf
 from anthropic import Anthropic
 
+import market_session   # 미국 거래일 회차 (실행 제어만, 전략과 무관)
 import model_cutoff as MC   # 모델별 공식 채점 시작일 (학습 마감 이전 = 오염 구간)
 
 # ───────── 설정 (여기만 바꾸면 됨) ─────────
@@ -933,8 +934,13 @@ def main():
     data_date = spy.index[-1].date()
     today_et = datetime.now(ET).date()
     manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch" or os.getenv("FORCE") == "1"
-    if data_date != today_et and not manual:
-        print(f"오늘({today_et})은 휴장일이거나 데이터 미반영(최신 {data_date}) — 건너뜀")
+    target = os.getenv("TARGET_SESSION", "")   # 게이트가 정한 회차(미국 거래일). 없으면 예전 판정
+    if not market_session.should_process(data_date, today_et, manual, target):
+        if target:
+            print(f"회차 {target} 자료 미준비(최신 {data_date}) — 건너뜀")
+            market_session.mark("not_ready")
+        else:
+            print(f"오늘({today_et})은 휴장일이거나 데이터 미반영(최신 {data_date}) — 건너뜀")
         return
 
     L = load_lessons()

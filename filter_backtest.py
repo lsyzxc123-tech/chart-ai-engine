@@ -29,7 +29,8 @@ FROM_REQ = os.getenv("FB_FROM", OFFICIAL_FROM)
 FROM = max(FROM_REQ, OFFICIAL_FROM)                   # 오염 구간 신호는 새로 판단하지 않음
 TO = os.getenv("FB_TO", "2026-12-31")
 N_PER_COND = int(os.getenv("FB_N", "400"))          # 조건별 표본 수
-BUDGET_USD = float(os.getenv("FB_BUDGET_USD", "3"))
+import runbudget  # noqa: E402
+BUDGET_USD = runbudget.usd("FB_BUDGET_USD", "3")
 WORKERS = int(os.getenv("FB_WORKERS", "4"))
 DIR = os.path.join(C.RESULTS, "filter_backtest")
 DEC = os.path.join(DIR, "decisions.csv")

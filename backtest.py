@@ -36,7 +36,8 @@ START_REQ = os.getenv("BT_START", OFFICIAL_FROM)
 START = max(START_REQ, OFFICIAL_FROM)                    # 오염 구간은 새로 판단하지 않음
 END = os.getenv("BT_END", "2026-09-30")
 VALID_FROM = os.getenv("BT_VALID_FROM", "2026-09-01")   # 이 날부터는 검증 구간
-BUDGET_USD = float(os.getenv("BT_BUDGET_USD", "10"))      # 이 금액 넘으면 멈춤
+import runbudget  # noqa: E402
+BUDGET_USD = runbudget.usd("BT_BUDGET_USD", "10")      # 이 금액 넘으면 멈춤
 TIME_LIMIT_MIN = float(os.getenv("BT_TIME_LIMIT_MIN", "320"))  # GitHub 6시간 제한 전에 저장하고 멈춤
 WORKERS = int(os.getenv("BT_WORKERS", "4"))               # 동시 API 호출 수
 import corecfg

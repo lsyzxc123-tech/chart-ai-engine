@@ -5,6 +5,7 @@
 # - 창 안인데 NOT_RUN·SKIPPED·NOT_READY: 한 번만 다시 걸고(게이트가 중복을 막음) 텔레그램으로 알림
 # - FAILED·PARTIAL·BLOCKED: 알림만 (다시 돌리지 않음)
 # - 창이 지났는데 처리 안 됨: 놓친 회차로 알림만 (지난 판단을 소급해 만들지 않음)
+# - UNKNOWN(이력 조회 불완전): 알림만
 # 공개 화면에는 상태 낱말·회차 날짜·건수만 찍는다. 결과·수치는 다루지 않는다.
 set -euo pipefail
 wf="$1"; job="$2"
@@ -49,5 +50,6 @@ case "$state" in
     else
       notify "⚠️ $name: 회차 $session 을 놓쳤어($state). 지난 회차라 다시 돌리지 않아."
     fi ;;
+  UNKNOWN) notify "❓ $name: 회차 $session 이력 조회가 불완전해서 판정 못 했어. 다시 걸지 않아." ;;
   *) notify "❓ $name: 점검 결과를 읽지 못했어."; exit 1 ;;
 esac

@@ -935,6 +935,10 @@ def main():
     today_et = datetime.now(ET).date()
     manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch" or os.getenv("FORCE") == "1"
     target = os.getenv("TARGET_SESSION", "")   # 게이트가 정한 회차(미국 거래일). 없으면 예전 판정
+    if target and market_session.too_late(target, datetime.now(ET)):
+        print(f"회차 {target} 분석 시작이 다음 장 시작에 너무 가까움 — 건너뜀 (지난 판단 소급 금지)")
+        market_session.mark("not_ready")
+        return
     if not market_session.should_process(data_date, today_et, manual, target):
         if target:
             print(f"회차 {target} 자료 미준비(최신 {data_date}) — 건너뜀")

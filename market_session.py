@@ -1,7 +1,7 @@
 """미국 정규장(NYSE) 회차 계산 — 표준 라이브러리만 쓴다.
 
 '회차' = 정규장 거래일 하루. 정식 분석은 그 거래일 장 마감 뒤 자료가 반영되고 나서
-다음 거래일 장이 열리기 전까지(실시간 창)만 한다. 창이 지나면 그 회차는 놓친 것으로 남기고
+다음 거래일 장 시작 90분 전까지(실시간 창) 받고, 분석은 장 시작 30분 전까지 시작한 것만 한다. 창이 지나면 그 회차는 놓친 것으로 남기고
 지난 시점의 판단을 나중에 만들지 않는다.
 
 - 시각은 전부 미 동부(America/New_York)로 계산한다 (서머타임은 zoneinfo 가 처리).
@@ -19,6 +19,8 @@ OPEN = time(9, 30)
 CLOSE = time(16, 0)
 EARLY_CLOSE = time(13, 0)
 READY_AFTER = timedelta(minutes=60)   # 장 마감 뒤 무료 시세에 그날 봉이 반영될 여유
+ADMIT_BEFORE_OPEN = timedelta(minutes=90)   # 다음 장 시작 90분 전부터는 새로 받지 않음 (대기·실행 시간 여유)
+START_BEFORE_OPEN = timedelta(minutes=30)   # 분석 시작이 다음 장 시작 30분 전보다 늦으면 하지 않음 (장중 봉 섞임 방지)
 SPECIAL_CLOSED = {date(2025, 1, 9)}   # 예고 없던 임시 휴장 (규칙으로 못 구함)
 
 
@@ -124,10 +126,17 @@ def latest_session(now):
 
 
 def window(now):
-    """now 가 실시간 창 안이면 (회차, 창 시작, 창 끝), 밖이면 None."""
+    """now 가 실시간 창 안이면 (회차, 창 시작, 창 끝), 밖이면 None.
+    창 끝 = 다음 거래일 장 시작 - ADMIT_BEFORE_OPEN (게이트가 새 실행을 받는 마지막 시각)."""
     s = latest_session(now)
-    start, end = close_at(s) + READY_AFTER, open_at(next_trading_day(s))
+    start, end = close_at(s) + READY_AFTER, open_at(next_trading_day(s)) - ADMIT_BEFORE_OPEN
     return (s, start, end) if start <= now < end else None
+
+
+def too_late(target, now):
+    """회차 target 분석을 지금 시작하면 늦은가 (다음 장 시작 START_BEFORE_OPEN 전 이후)."""
+    s = date.fromisoformat(target)
+    return now >= open_at(next_trading_day(s)) - START_BEFORE_OPEN
 
 
 def should_process(data_date, today_et, manual, target):

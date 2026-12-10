@@ -86,8 +86,9 @@ def test_window_late_schedule_next_utc_day_still_same_session():
     assert s("2026-12-10T06:41:00Z") == "2026-12-09"
 
 
-def test_window_closes_at_next_open():
-    assert s("2026-12-10T14:29:00Z") == "2026-12-09"
+def test_window_closes_before_next_open():
+    assert s("2026-12-10T12:59:00Z") == "2026-12-09"
+    assert s("2026-12-10T13:00:00Z") is None     # 장 시작(14:30 UTC) 90분 전부터 새 실행 안 받음
     assert s("2026-12-10T14:30:00Z") is None     # 09:30 EST 장 시작 = 지난 회차 소급 금지
     assert s("2026-12-10T16:00:00Z") is None     # 장 중
 
@@ -95,7 +96,8 @@ def test_window_closes_at_next_open():
 def test_window_over_weekend_and_holiday():
     assert s("2026-12-12T10:00:00Z") == "2026-12-11"         # 토요일 → 금요일 회차
     assert s("2026-11-26T22:07:00Z") == "2026-11-25"         # 추수감사절 예약 → 전날 회차 창
-    assert s("2026-07-06T13:00:00Z") == "2026-07-02"         # 7-3 휴장 + 주말 → 월요일 장 전까지
+    assert s("2026-07-06T11:59:00Z") == "2026-07-02"         # 7-3 휴장 + 주말 → 월요일 장 시작 90분 전까지
+    assert s("2026-07-06T12:00:00Z") is None
 
 
 def test_window_early_close_and_summer_time():
@@ -250,7 +252,7 @@ def test_collect_oldest_first_and_stops_at_done(monkeypatch):
     states = G.collect("o/r", WF, JOB, S, t("2026-12-09T22:00:00Z"), self_id=9)
     assert states == ["FAILED", "SUCCESS"]
     assert not any("runs/3/jobs" in c or "runs/9/jobs" in c or "runs/4/jobs" in c for c in calls)
-    assert "created=%3E%3D2026-12-09T22:00:00Z" in calls[0]
+    assert "created=%3E%3D2026-12-09T10:00:00Z" in calls[0]   # 창 시작 12시간 전부터
 
 
 def test_collect_in_progress_gate_counts_as_running(monkeypatch):
@@ -337,3 +339,101 @@ def test_done_marker_needs_saved_results():
     save, done = s.index("- name: 결과·실행 기록 저장"), s.index(f"- name: {G.DONE_STEP}")
     assert save < done
     assert "always()" not in s[done:s.index(f"- name: {G.NOT_READY_STEP}")]
+
+
+# ───────── 재심사 추가 검증 (12-10) ─────────
+def test_gate_passed_near_window_end_but_analysis_late_is_refused():
+    # 창 끝 직전에 게이트를 통과해도, 실행 대기 때문에 분석이 장 시작 30분 전 이후에 시작하면 하지 않음
+    assert go("schedule", "", [], now=t("2026-12-10T12:59:00Z")) == (True, S)
+    assert not M.too_late(S, t("2026-12-10T13:59:00Z"))
+    assert M.too_late(S, t("2026-12-10T14:00:00Z"))
+    assert M.too_late(S, t("2026-12-10T15:00:00Z"))   # 장 시작 뒤 분석·저장 불가
+
+
+def test_scripts_check_too_late_before_data_gate():
+    for f in ("chart_ai.py", "scan.py"):
+        src = open(os.path.join(ROOT, f), encoding="utf-8").read()
+        assert src.index("market_session.too_late(target") < src.index("market_session.should_process(")
+
+
+def test_run_created_before_window_but_done_inside_counts(monkeypatch):
+    # 창 시작(22:00 UTC) 전에 만들어져 대기하다 창 안에서 이 회차를 처리한 실행 → 완료로 봐야 중복 없음
+    runs = [run(1, "2026-12-09T21:55:00Z", event="schedule")]
+    _gh, calls = fake_runs(runs, {1: [GATE, job(S, steps=[(G.DONE_STEP, "success")])]})
+    monkeypatch.setattr(G, "_gh", _gh)
+    assert G.collect("o/r", WF, JOB, S, t("2026-12-09T22:00:00Z"), self_id="") == ["SUCCESS"]
+    assert "created=%3E%3D2026-12-09T10:00:00Z" in calls[0]   # 12시간 앞까지 조회
+
+
+def test_previous_session_runs_are_not_counted(monkeypatch):
+    runs = [run(1, "2026-12-09T08:00:00Z"), run(2, "2026-12-09T09:00:00Z")]
+    jobs = {1: [GATE, job("2026-12-08", steps=[(G.DONE_STEP, "success")])], 2: [GATE, job(None, conclusion="skipped")]}
+    _gh, _ = fake_runs(runs, jobs)
+    monkeypatch.setattr(G, "_gh", _gh)
+    assert G.collect("o/r", WF, JOB, S, t("2026-12-09T22:00:00Z"), self_id="") == []
+
+
+def test_incomplete_history_closes_gate(monkeypatch, tmp_path):
+    many = [run(i, "2026-12-09T22:%02d:00Z" % (i % 60)) for i in range(100)]
+    _gh, _ = fake_runs(many, {})
+    monkeypatch.setattr(G, "_gh", lambda p: {"workflow_runs": many} if "/runs?" in p else {"jobs": [GATE]})
+    try:
+        G.collect("o/r", WF, JOB, S, t("2026-12-09T22:00:00Z"), self_id="")
+        raise AssertionError("쪽수 한도에서 멈춰야 함")
+    except G.Incomplete:
+        pass
+    few = [run(i, "2026-12-09T22:30:00Z") for i in range(G.MAX_LOOKUPS + 1)][:99]
+    monkeypatch.setattr(G, "MAX_LOOKUPS", 10)
+    monkeypatch.setattr(G, "_gh", lambda p: {"workflow_runs": few} if "/runs?" in p and "&page=1&" in p
+                        else ({"workflow_runs": []} if "/runs?" in p else {"jobs": [GATE]}))
+    try:
+        G.collect("o/r", WF, JOB, S, t("2026-12-09T22:00:00Z"), self_id="")
+        raise AssertionError("조회 수 한도에서 멈춰야 함")
+    except G.Incomplete:
+        pass
+    # 게이트 본체: 불완전·API 오류면 닫힘
+    out = tmp_path / "out"
+    for err in (G.Incomplete("x"), subprocess.CalledProcessError(1, "gh")):
+        def boom(*a, e=err):
+            raise e
+        monkeypatch.setattr(G, "collect", boom)
+        monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+        monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+        monkeypatch.setenv("GATE_NOW", "2026-12-09T22:07:00Z")
+        monkeypatch.setenv("EVENT", "schedule")
+        monkeypatch.setenv("AUTORUN", "true")
+        out.write_text("")
+        G.main(["gate.py", "gate", WF, JOB])
+        assert "go=false" in out.read_text()
+
+
+def test_repeated_requests_cause_at_most_fail_limit_costly_runs():
+    # 출처 미확인·반복 호출(12-09 68회 같은)이 몰려도: 처리 가능한 실행은 회차당 실패 FAIL_LIMIT 번 + 성공 1번이 상한
+    states, executed = [], 0
+    for _ in range(68):
+        ok, _s = go("workflow_dispatch", "", states)
+        if ok:
+            executed += 1
+            states.append("FAILED")
+        else:
+            states.append("SKIPPED")
+    assert executed == G.FAIL_LIMIT
+    states, executed = [], 0
+    for _ in range(68):
+        ok, _s = go("workflow_dispatch", "external", states)
+        executed += ok
+        states.append("SUCCESS" if ok else "SKIPPED")
+    assert executed == 1
+
+
+def test_watchdog_unknown_when_history_lookup_fails(tmp_path):
+    gh = tmp_path / "gh"
+    gh.write_text("#!/bin/sh\necho 'api error' >&2\nexit 1\n")
+    gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+    env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_REPOSITORY": "o/r",
+           "WATCHDOG_NOW": "2026-12-09T23:50:00Z"}
+    for k in ("TG_TOKEN", "TG_CHAT", "TG_TRADING_TOKEN", "TG_TRADING_CHAT"):
+        env.pop(k, None)
+    r = subprocess.run(["bash", os.path.join(ROOT, "tools", "watchdog.sh"), WF, JOB], env=env,
+                       capture_output=True, text=True)
+    assert "state=UNKNOWN" in r.stdout and "dispatches" not in r.stdout

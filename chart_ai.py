@@ -128,7 +128,7 @@ def rsi(c, n):
     d = c.diff()
     up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
     dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
-    return 100 - 100 / (1 + up / dn.replace(0, np.nan))
+    return 100 - 100 / (1 + up / dn)   # 하락 평균 0 → 100, 둘 다 0 → 빈 값
 
 
 def atr(df, n=14):

@@ -137,7 +137,7 @@ def _rsi(c, n):
     d = c.diff()
     up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
     dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
-    return 100 - 100 / (1 + up / dn.where(dn != 0))
+    return 100 - 100 / (1 + up / dn)   # 하락 평균 0 → 100, 둘 다 0 → 빈 값
 
 
 def indicators(P, spy_close):
@@ -187,6 +187,7 @@ def signal_freshness(sigs, dates, max_gap=STALE_SIGNAL_DAYS):
 # ───────── 매매 시뮬레이션 ─────────
 def simulate_one(o, h, l, c, atr_s, s):
     """신호일 s(인덱스) → 다음날 시가 진입. 끝났으면 dict, 아직 진행 중이면 None.
+    만기 거래일 종가가 비면 그 뒤 첫 유효 종가 날에 같은 순서(손절·목표·만료)로 판정.
     갭으로 손절/목표를 넘으면 시가 체결, 같은 날 둘 다 닿으면 손절(보수적)."""
     n, e = len(c), s + 1
     if e >= n or not np.isfinite(o[e]) or not np.isfinite(atr_s) or atr_s <= 0:
@@ -194,7 +195,7 @@ def simulate_one(o, h, l, c, atr_s, s):
     fill = o[e]
     risk = STOP_ATR * atr_s
     stop, tgt = fill - risk, fill + TARGET_R * risk
-    for k in range(e, min(e + MAX_HOLD, n)):
+    for k in range(e, n):
         if not np.isfinite(c[k]):
             continue
         if k > e and o[k] <= stop:
@@ -205,7 +206,7 @@ def simulate_one(o, h, l, c, atr_s, s):
             px, st = stop, "손절"
         elif h[k] >= tgt:
             px, st = tgt, "목표 도달"
-        elif k == e + MAX_HOLD - 1:
+        elif k >= e + MAX_HOLD - 1:            # 만기일 종가가 비면 다음 유효 종가에 청산
             px, st = c[k], "기간 만료"
         else:
             continue

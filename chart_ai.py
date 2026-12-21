@@ -365,8 +365,6 @@ def changelog(text):
 # ───────── 5. 종목 분석 ─────────
 SYSTEM = corecfg.prompt("chart_ai.SYSTEM")
 
-S = {"type": "string"}
-N = {"type": ["number", "null"]}
 TOOL = _K["TOOL"]
 
 
@@ -1008,7 +1006,7 @@ def main():
     fw = update_forward(fwd_rows)
     if pd.Timestamp(data_date).weekday() == REVIEW_WEEKDAY or os.getenv("FORCE_REVIEW") == "1":
         self_improve(add_score(fw), sig, data_date.isoformat())
-    today_usage = save_usage(data_date.isoformat())
+    save_usage(data_date.isoformat())
     write_scorecard(sig, fw)
 
     res = pd.DataFrame(rows)

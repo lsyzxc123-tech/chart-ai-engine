@@ -64,10 +64,17 @@ def test_both_rsi_versions_match_wilder_where_defined():
     assert np.allclose(C.rsi(c, 2), K._rsi(c, 2), equal_nan=True)
 
 
-@pytest.mark.xfail(strict=True, reason="결함(합성): 처음부터 오르기만 한 구간은 하락 평균이 0 이라 RSI 가 100 이 아니라 빈 값")
 def test_rsi_is_100_when_there_was_no_down_move_yet():
     c = pd.Series([10.0, 11, 12, 13, 14, 15])
     assert C.rsi(c, 2).iloc[-1] == 100 and K._rsi(c, 2).iloc[-1] == 100
+
+
+def test_rsi_stays_empty_when_price_never_moved_and_0_when_only_falling():
+    """반대 방향: 움직임이 전혀 없으면 여전히 빈 값(100 으로 채우지 않음), 내리기만 하면 0."""
+    flat = pd.Series([10.0] * 6)
+    assert C.rsi(flat, 2).iloc[1:].isna().all() and K._rsi(flat, 2).iloc[1:].isna().all()
+    down = pd.Series([15.0, 14, 13, 12, 11, 10])
+    assert C.rsi(down, 2).iloc[-1] == 0 and K._rsi(down, 2).iloc[-1] == 0
 
 
 def test_atr_matches_a_true_range_loop():
@@ -152,11 +159,27 @@ def test_simulate_one_hand_cases(rules):
     assert run([0, 100], [0, 100], [0, 100], [0, 100], atr=0.0) is None
 
 
-@pytest.mark.xfail(strict=True, reason="결함(합성): 만기 거래일 종가가 비면 그 뒤 자료가 있어도 끝나지 않고 영원히 진행 중")
 def test_simulate_one_closes_even_if_the_last_holding_day_close_is_missing(rules):
     o = [0, 100, 100, 100, 100, 100, 100]
     c = [0, 100, 100, 100, np.nan, 100, 100]
-    assert run(o, [x + 0.5 for x in o], [x - 0.5 for x in o], c) is not None
+    r = run(o, [x + 0.5 for x in o], [x - 0.5 for x in o], c)
+    assert r is not None
+    assert (r["status"], r["x"], r["exit_price"]) == ("기간 만료", 5, pytest.approx(100.0))
+
+
+def test_simulate_one_still_open_when_no_valid_close_after_the_holding_period(rules):
+    """반대 방향: 만기일 뒤로 유효 종가가 하나도 없으면 진짜 진행 중 (None)."""
+    o = [0, 100, 100, 100, 100, 100, 100]
+    c = [0, 100, 100, 100, np.nan, np.nan, np.nan]
+    assert run(o, [x + 0.5 for x in o], [x - 0.5 for x in o], c) is None
+
+
+def test_simulate_one_after_missing_expiry_close_still_honours_stop_first(rules):
+    """만기일 종가가 비어 다음 날로 밀리면, 그날 시가가 손절가 아래면 손절이 기간 만료보다 먼저."""
+    o = [0, 100, 100, 100, 100, 97]
+    c = [0, 100, 100, 100, np.nan, 97]
+    r = run(o, [x + 0.5 for x in o], [x - 0.5 for x in o], c)
+    assert (r["status"], r["x"], r["exit_price"]) == ("손절", 5, 97.0)
 
 
 # ───────── 매일 분석 입력 지표 (features) ─────────
